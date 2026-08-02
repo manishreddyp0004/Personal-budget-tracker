@@ -12,7 +12,8 @@ import calendar
 
 
 app = Flask(__name__)
-app.secret_key = 'secret_key'
+# Read secret key from environment (set this in Render as SECRET_KEY)
+app.secret_key = os.environ.get('SECRET_KEY', 'dev-secret')
 
 
 # ---Create database tables---
@@ -412,14 +413,14 @@ def upload_receipt():
     try:
         with open(filepath, 'rb') as f:
             response = requests.post(
-                'https://api.ocr.space/parse/image',
-                files={'filename': f},
-                data={
-                    'apikey': 'helloworld',  # You can replace with real key if needed
-                    'language': 'eng',
-                    'isOverlayRequired': False
-                }
-            )
+                    'https://api.ocr.space/parse/image',
+                    files={'filename': f},
+                    data={
+                        'apikey': os.environ.get('OCR_SPACE_API_KEY', 'helloworld'),
+                        'language': 'eng',
+                        'isOverlayRequired': False
+                    }
+                )
         result = response.json()
         parsed_text = result['ParsedResults'][0]['ParsedText']
 
@@ -569,4 +570,7 @@ def expense_category_data():
 
 if __name__ == '__main__':
     init_db()
-    app.run(debug=True)
+    # Respect environment variables for debug/port when running locally or on Render
+    debug = os.environ.get('FLASK_DEBUG', 'False').lower() in ('1', 'true', 'yes')
+    port = int(os.environ.get('PORT', 5000))
+    app.run(host='0.0.0.0', port=port, debug=debug)
